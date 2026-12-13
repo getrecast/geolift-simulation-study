@@ -20,7 +20,7 @@ from src.python.data_converters import (
 )
 
 EXPECTED_TOOL_LABELS = {
-    "causalpy_y_hat", "google_mm", "geolift", "geolift_boot", "geolift_jackknife", "geolift_iid",
+    "causalpy_y_hat", "google_mm", "geolift", "geolift_jackknife", "geolift_iid",
     "synthdid",
     "causalimpact",
 }

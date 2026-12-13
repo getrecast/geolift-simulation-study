@@ -57,24 +57,6 @@ causalimpact:
   call_via: "subprocess"
   script: "src/R/run_causalimpact.R"
 
-geolift_boot:
-  # Same model as `geolift` above (Ridge ASCM, alpha 0.05, stat_test Total,
-  # no covariates); only the CI differs. Stock GeoLift has no bootstrap
-  # interval, so run_geolift.R fits GeoLift as usual and builds the interval
-  # itself from the fitted augsynth object (no patched GeoLift needed).
-  # Significance = CI excludes 0.
-  version: "2.7.5"
-  commit: "4d2afd4"
-  method: "Augmented SC (Ridge + ARIMA residual bootstrap, in the study script)"
-  ci_method: "boot"   # auto.arima on pre-period residuals, bootstrapped paths
-  ns: 1000            # bootstrap paths
-  alpha: 0.05
-  seed: "iteration"   # set.seed(iteration) per panel, again before the bootstrap
-  dependencies:
-    forecast: "CRAN"  # auto.arima / simulate
-  call_via: "subprocess"
-  script: "src/R/run_geolift.R"
-
 geolift_jackknife:
   # Same model as `geolift` (Ridge ASCM, alpha 0.05, stat_test Total, no
   # covariates, other arguments at defaults); CIs from jackknife+ instead of

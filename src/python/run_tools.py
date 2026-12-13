@@ -2,11 +2,11 @@
 """
 Main analysis runner — runs CausalPy, GeoLift, and Google MM on all panels.
 
-Usage: python src/python/run_tools.py [--tools geolift_boot,...] [--workers N]
+Usage: python src/python/run_tools.py [--tools geolift_iid,...] [--workers N]
                                        [--panels-dir panels]
 
   --tools       comma-separated subset of: causalpy, google_mm, geolift,
-                geolift_boot, geolift_jackknife, geolift_iid,
+                geolift_jackknife, geolift_iid,
                 causalimpact, synthdid (default: all)
   --workers     panels processed in parallel (default 1). Useful when only
                 the R-subprocess tools run.
@@ -48,12 +48,11 @@ from src.python.data_converters import (
 )
 
 # CausalPy / Google MM are imported lazily so that a run limited to the R tools
-# (e.g. --tools geolift_boot) works without the PyMC / matched_markets stack.
+# (e.g. --tools geolift_iid) works without the PyMC / matched_markets stack.
 
 # GeoLift variants: same model as `geolift`, different CI method. Each has its
-# own section in config/tools.yaml (ci_method, alpha). All run on the stock
-# GeoLift release; the boot interval is computed in src/R/run_geolift.R.
-GEOLIFT_VARIANTS = ["geolift_boot", "geolift_jackknife", "geolift_iid"]
+# own section in config/tools.yaml (ci_method, alpha, conformal_type). All run on the stock GeoLift release.
+GEOLIFT_VARIANTS = ["geolift_jackknife", "geolift_iid"]
 
 # Other R synthetic-control tools, each with a wrapper script and a section in
 # config/tools.yaml (script, alpha, r_lib, extra_args).
@@ -139,13 +138,11 @@ def run_geolift_subprocess(
     lib: str | None = None,
     seed: int | None = None,
     conformal_type: str | None = None,
-    ns: int | None = None,
 ) -> dict:
     """Run GeoLift as an R subprocess via src/R/run_geolift.R.
 
-    method="conformal" (default) is the original study setting. "jackknife+"
-    and "boot" are the CI variants (stock GeoLift; boot is built in the R
-    script, with `ns` bootstrap paths).
+    method="conformal" (default) is the original study setting; "jackknife+"
+    is the other CI variant (stock GeoLift).
     """
     with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as tmp_in:
         geolift_df.to_csv(tmp_in.name, index=False)
@@ -171,8 +168,6 @@ def run_geolift_subprocess(
             cmd.extend(["--seed", str(seed)])
         if conformal_type:
             cmd.extend(["--conformal_type", conformal_type])
-        if ns is not None:
-            cmd.extend(["--ns", str(ns)])
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
 
         if result.returncode != 0:
@@ -372,13 +367,13 @@ def run_panel(
 
     def _run_variant(cfg):
         # Same settings as geolift apart from the CI method; seeded per
-        # iteration (matters for the stochastic ARIMA bootstrap).
+        # iteration (matters for iid conformal permutations).
         return run_geolift_subprocess(
             geolift_df=geolift_df, treated_units=treated_units,
             treatment_start=treatment_start, treatment_end=treatment_end,
             alpha=cfg["alpha"], method=cfg["ci_method"],
             lib=cfg.get("r_lib"), seed=iteration,
-            conformal_type=cfg.get("conformal_type"), ns=cfg.get("ns"),
+            conformal_type=cfg.get("conformal_type"),
         )
 
     def _run_sc(tool):

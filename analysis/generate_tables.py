@@ -13,15 +13,14 @@ import pandas as pd
 
 
 TOOL_ORDER = [
-    "causalpy_y_hat", "google_mm", "geolift", "geolift_boot", "geolift_jackknife", "geolift_iid",
+    "causalpy_y_hat", "google_mm", "geolift", "geolift_jackknife", "geolift_iid",
     "synthdid",
     "causalimpact",
 ]
 TOOL_LABELS = {
     "causalpy_y_hat": "CausalPy (y_hat)",
     "google_mm": "Google MM",
-    "geolift": "Meta GeoLift",
-    "geolift_boot": "Meta GeoLift (boot)",
+    "geolift": "Meta GeoLift (block conformal)",
     "geolift_jackknife": "Meta GeoLift (jackknife+)",
     "geolift_iid": "Meta GeoLift (iid conformal)",
     "synthdid": "synthdid (placebo)",

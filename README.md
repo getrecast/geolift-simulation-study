@@ -146,7 +146,6 @@ Each scenario is run under two effect conditions: *null* (0%, for false positive
 | CausalPy | Bayesian Synthetic Control (Dirichlet-weighted) | Python, PyMC backend |
 | Google Matched Markets | Time-Based Regression (TBR) | Python package |
 | Google CausalImpact | BSTS (local level + spike-and-slab regression) | R package via subprocess |
-| Meta GeoLift (boot) | Same fit as Meta GeoLift; CI from an ARIMA residual bootstrap computed in `src/R/run_geolift.R` | R package via subprocess |
 | Meta GeoLift (jackknife+) | Same as Meta GeoLift, CI from `method = "jackknife+"` | R package via subprocess |
 | Meta GeoLift (iid conformal) | Same as Meta GeoLift, `conformal_type = "iid"` (GeoLift default) | R package via subprocess |
 | synthdid | Synthetic difference-in-differences, placebo SE (100 replications) | R package (GitHub) via subprocess |
@@ -191,7 +190,6 @@ changes. Significance is "CI excludes 0".
 | `geolift` | `method = "conformal"`, `conformal_type = "block"` (original study setting) |
 | `geolift_iid` | `method = "conformal"`, `conformal_type = "iid"` (GeoLift's default), seeded per iteration |
 | `geolift_jackknife` | `method = "jackknife+"` |
-| `geolift_boot` | ARIMA residual bootstrap: `forecast::auto.arima` on the pre-period residuals of the GeoLift fit, 1,000 bootstrapped test-period paths, seeded per iteration. Stock GeoLift has no bootstrap interval, so the wrapper computes it from the fitted augsynth object. |
 
 The wrapper records GeoLift's silent switch from conformal to jackknife+ (when
 no grid value is accepted) as `ci_fallback_jackknife`.
@@ -201,6 +199,6 @@ placebo SE (`vcov(method = "placebo", replications = 100)`). Placebo SEs need
 more control geos than treated geos, so synthdid is n/a in A5.
 
 Run a subset of tools with, for example,
-`python src/python/run_tools.py --tools geolift_boot,synthdid --workers 8`.
-`environment/install_packages.R` installs `forecast` and `synthdid`.
+`python src/python/run_tools.py --tools geolift_iid,geolift_jackknife,synthdid --workers 8`.
+`environment/install_packages.R` installs `synthdid`.
 
