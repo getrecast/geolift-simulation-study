@@ -56,3 +56,70 @@ causalimpact:
     niter: 2000              # MCMC iterations (total, including 10% burn-in → 1800 effective draws)
   call_via: "subprocess"
   script: "src/R/run_causalimpact.R"
+
+geolift_boot:
+  # Same model as `geolift` above (Ridge ASCM, alpha 0.05, stat_test Total,
+  # no covariates); only the CI differs. Stock GeoLift has no bootstrap
+  # interval, so run_geolift.R fits GeoLift as usual and builds the interval
+  # itself from the fitted augsynth object (no patched GeoLift needed).
+  # Significance = CI excludes 0.
+  version: "2.7.5"
+  commit: "4d2afd4"
+  method: "Augmented SC (Ridge + ARIMA residual bootstrap, in the study script)"
+  ci_method: "boot"   # auto.arima on pre-period residuals, bootstrapped paths
+  ns: 1000            # bootstrap paths
+  alpha: 0.05
+  seed: "iteration"   # set.seed(iteration) per panel, again before the bootstrap
+  dependencies:
+    forecast: "CRAN"  # auto.arima / simulate
+  call_via: "subprocess"
+  script: "src/R/run_geolift.R"
+
+geolift_jackknife:
+  # Same model as `geolift` (Ridge ASCM, alpha 0.05, stat_test Total, no
+  # covariates, other arguments at defaults); CIs from jackknife+ instead of
+  # block conformal. Runs on the system GeoLift 2.7.5 (no r_lib needed).
+  # Significance = CI excludes 0 (the jackknife+ CI itself is deterministic).
+  version: "2.7.5"
+  commit: "4d2afd4"
+  method: "Augmented SC (Ridge + jackknife+)"
+  ci_method: "jackknife+"
+  # conformal_type only affects GeoLift's p-value here (not the CI, not
+  # significance). Kept at the study's "block": GeoLift's default "iid"
+  # doubles the runtime for an unused number.
+  conformal_type: "block"
+  alpha: 0.05
+  seed: "iteration"       # iid permutations for the p-value are random
+  call_via: "subprocess"
+  script: "src/R/run_geolift.R"
+
+geolift_iid:
+  # Same model as `geolift` (Ridge ASCM, alpha 0.05, stat_test Total, no
+  # covariates, other arguments at defaults) with conformal CIs, but
+  # conformal_type = "iid" (GeoLift's default) instead of "block".
+  # iid permutations are random, so each panel is seeded with its iteration.
+  # System GeoLift 2.7.5. Significance = CI excludes 0.
+  version: "2.7.5"
+  commit: "4d2afd4"
+  method: "Augmented SC (Ridge + iid conformal)"
+  ci_method: "conformal"
+  conformal_type: "iid"
+  alpha: 0.05
+  seed: "iteration"
+  call_via: "subprocess"
+  script: "src/R/run_geolift.R"
+
+synthdid:
+  # Synthetic difference-in-differences (Arkhangelsky et al. 2021).
+  version: "0.0.9"
+  commit: "70c1ce3"      # synth-inference/synthdid (GitHub; not on CRAN)
+  method: "Synthetic DiD (placebo SE)"
+  # Placebo SEs need more control geos than treated geos, so synthdid
+  # returns an error (reported as n/a) in A5 (20 treated vs 20 control).
+  alpha: 0.05            # CI = ATT +/- 1.96 * placebo SE
+  seed: "iteration"
+  call_via: "subprocess"
+  script: "src/R/run_synthdid.R"
+  # Optional: r_lib: "<dir>" to load synthdid from a separate R library.
+  extra_args:
+    replications: 100    # placebo replications (package default is 200; halved for runtime)

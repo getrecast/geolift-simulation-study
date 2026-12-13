@@ -70,9 +70,15 @@ colnames(wide) <- col_names
 # Sort by date (rows = time points)
 wide <- wide[order(wide$date), ]
 
-# Reorder columns: treated geo first, then controls alphabetically
+# Reorder columns: treated response first, then controls alphabetically.
+# CausalImpact models a single response series. With several treated geos
+# (scenario A5) the response is their per-period average, so the effect is
+# per-geo, per-period like the true ATT and the other tools; treated geos are
+# never used as covariates. With one treated geo this is that geo's series.
 control_names <- sort(setdiff(col_names[col_names != "date"], locations))
-wide <- wide[, c(locations, control_names)]
+treated_response <- rowMeans(wide[, locations, drop = FALSE])
+wide <- data.frame(treated = treated_response, wide[, control_names, drop = FALSE],
+                   check.names = FALSE)
 
 # Sanitize column names: bsts (CausalImpact's engine) parses column names
 # as R expressions, so spaces cause parse errors (e.g., "City 11" → error).

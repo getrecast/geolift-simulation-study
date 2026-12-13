@@ -134,6 +134,7 @@ Run `make help` to see all targets:
 | A2 | Outlier (5x) | Treated geo inflated 5x — convex hull violation |
 | A3 | Small donor pool | 10 total geos (1 treated + 9 controls) — sparse pool |
 | A4 | Short pre-treatment | 30 pre-treatment days instead of 90 — data scarcity |
+| A5 | 20 vs 20 | A1 with 20 treated + 20 control geos (treated = the 20 geos closest to the median) — multi-geo test |
 
 Each scenario is run under two effect conditions: *null* (0%, for false positive rate calibration) and *effect* (7.5% lift, for power and bias assessment).
 
@@ -145,6 +146,10 @@ Each scenario is run under two effect conditions: *null* (0%, for false positive
 | CausalPy | Bayesian Synthetic Control (Dirichlet-weighted) | Python, PyMC backend |
 | Google Matched Markets | Time-Based Regression (TBR) | Python package |
 | Google CausalImpact | BSTS (local level + spike-and-slab regression) | R package via subprocess |
+| Meta GeoLift (boot) | Same fit as Meta GeoLift; CI from an ARIMA residual bootstrap computed in `src/R/run_geolift.R` | R package via subprocess |
+| Meta GeoLift (jackknife+) | Same as Meta GeoLift, CI from `method = "jackknife+"` | R package via subprocess |
+| Meta GeoLift (iid conformal) | Same as Meta GeoLift, `conformal_type = "iid"` (GeoLift default) | R package via subprocess |
+| synthdid | Synthetic difference-in-differences, placebo SE (100 replications) | R package (GitHub) via subprocess |
 
 All tools are configured at 95% confidence for fair comparison. See `config/tools.yaml` for full configuration details.
 
@@ -165,3 +170,37 @@ All tools are configured at 95% confidence for fair comparison. The following ch
 | Conformal inference | Block permutations (GeoLift) | Deterministic; preserves temporal dependence from AR(1) DGP. |
 | MCMC seeding | Per-iteration seed (CausalPy, CausalImpact) | Bitwise reproducibility. Google MM is deterministic (OLS). GeoLift block conformal is deterministic. |
 | Convergence monitoring | CausalPy only (rhat/ESS gating) | Each tool is used according to its ecosystem's best practices. CausalImpact uses bsts defaults (niter=2000) without post-hoc convergence filtering. |
+
+## Scenario A5 and method variants
+
+**Scenario A5 (20 vs 20).** A1 with 20 treated and 20 control geos; the treated
+geos are the 20 closest to the median baseline. A5 is appended after A4, so
+A1–A4 keep their seeds and regenerate byte-identically. With several treated
+geos every tool reports the per-geo, per-period ATT: CausalImpact models the
+average of the treated geos, and Google MM's group total is divided by the
+number of treated geos. Generate only A5 with `make panels SCENARIOS=A5`, and
+run it with `python src/python/run_tools.py --scenarios A5`.
+
+**GeoLift variants.** All run on the stock GeoLift release pinned above, with
+the same model as `geolift` (Ridge ASCM, `alpha = 0.05`, `stat_test = "Total"`,
+no covariates), so the point estimate is identical and only the interval
+changes. Significance is "CI excludes 0".
+
+| Tool label | CI method |
+|---|---|
+| `geolift` | `method = "conformal"`, `conformal_type = "block"` (original study setting) |
+| `geolift_iid` | `method = "conformal"`, `conformal_type = "iid"` (GeoLift's default), seeded per iteration |
+| `geolift_jackknife` | `method = "jackknife+"` |
+| `geolift_boot` | ARIMA residual bootstrap: `forecast::auto.arima` on the pre-period residuals of the GeoLift fit, 1,000 bootstrapped test-period paths, seeded per iteration. Stock GeoLift has no bootstrap interval, so the wrapper computes it from the fitted augsynth object. |
+
+The wrapper records GeoLift's silent switch from conformal to jackknife+ (when
+no grid value is accepted) as `ci_fallback_jackknife`.
+
+**synthdid.** `synthdid_estimate(Y, N0, T0)` with defaults; CI = ATT ± 1.96 ×
+placebo SE (`vcov(method = "placebo", replications = 100)`). Placebo SEs need
+more control geos than treated geos, so synthdid is n/a in A5.
+
+Run a subset of tools with, for example,
+`python src/python/run_tools.py --tools geolift_boot,synthdid --workers 8`.
+`environment/install_packages.R` installs `forecast` and `synthdid`.
+

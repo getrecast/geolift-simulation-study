@@ -19,8 +19,12 @@ from src.python.data_converters import (
     verify_data_identity,
 )
 
-EXPECTED_TOOL_LABELS = {"causalpy_y_hat", "google_mm", "geolift", "causalimpact"}
-EXPECTED_SCENARIOS = ["A1", "A2", "A3", "A4"]
+EXPECTED_TOOL_LABELS = {
+    "causalpy_y_hat", "google_mm", "geolift", "geolift_boot", "geolift_jackknife", "geolift_iid",
+    "synthdid",
+    "causalimpact",
+}
+EXPECTED_SCENARIOS = ["A1", "A2", "A3", "A4", "A5"]
 EXPECTED_FIGURES = ["att_forest_plot.png", "att_forest_plot_no_causalpy.png", "ci_gallery.png"]
 
 

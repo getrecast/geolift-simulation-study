@@ -22,12 +22,13 @@ import matplotlib.patches as mpatches
 import matplotlib.ticker as mticker
 import numpy as np
 
-SCENARIO_ORDER = ["A1", "A2", "A3", "A4"]
+SCENARIO_ORDER = ["A1", "A2", "A3", "A4", "A5"]
 SCENARIO_TITLES = {
     "A1": "A1: Textbook",
     "A2": "A2: Outlier (5×)",
     "A3": "A3: Small Donor Pool",
     "A4": "A4: Short Pre-Treatment",
+    "A5": "A5: 20 Treated vs 20 Control",
 }
 
 TOOL_ORDER = ["causalpy", "google_mm", "geolift", "causalimpact"]
@@ -147,10 +148,13 @@ def plot_ci_gallery(base_dir: str = "."):
     base = Path(base_dir)
     all_results = load_results(base)
     rng = np.random.default_rng(SEED)
+    # Only plot scenarios that have results (e.g. A5 before it has been run)
+    present = {r["scenario"] for r in all_results}
+    scenario_order = [s for s in SCENARIO_ORDER if s in present]
 
     # ── Pass 1: sample data for all cells ──────────────────────
     sampled_data = {}
-    for scenario in SCENARIO_ORDER:
+    for scenario in scenario_order:
         for tool in TOOL_ORDER:
             sampled_data[(scenario, tool)] = sample_for_cell(
                 all_results, scenario, tool, rng
@@ -159,7 +163,7 @@ def plot_ci_gallery(base_dir: str = "."):
     # ── Pass 2: compute shared x-limits per column ─────────────
     col_xlims = {}
     col_clipped = {}
-    for scenario in SCENARIO_ORDER:
+    for scenario in scenario_order:
         xlo, xhi, clipped = compute_column_xlims(sampled_data, scenario)
         floor = COLUMN_XLIM_LO_OVERRIDE.get(scenario)
         if floor is not None:
@@ -168,9 +172,11 @@ def plot_ci_gallery(base_dir: str = "."):
         col_clipped[scenario] = clipped
 
     # ── Pass 3: plot ───────────────────────────────────────────
-    fig, axes = plt.subplots(4, 4, figsize=(20, 13), sharey=True)
+    n_cols = len(scenario_order)
+    fig, axes = plt.subplots(len(TOOL_ORDER), n_cols, figsize=(5 * n_cols, 13),
+                             sharey=True, squeeze=False)
 
-    for col, scenario in enumerate(SCENARIO_ORDER):
+    for col, scenario in enumerate(scenario_order):
         xlo, xhi = col_xlims[scenario]
         clipped_tool = col_clipped[scenario]
 

@@ -12,6 +12,15 @@ remotes::install_github("ebenmichael/augsynth@65c5a6f", upgrade = "never")
 # GeoLift — pinned to commit used in simulation (depends on augsynth)
 remotes::install_github("facebookincubator/GeoLift@4d2afd4", upgrade = "never")
 
+# forecast — auto.arima for the GeoLift boot interval (geolift_boot), which
+# src/R/run_geolift.R computes on top of the stock GeoLift fit
+if (!requireNamespace("forecast", quietly = TRUE)) {
+  install.packages("forecast", repos = "https://cloud.r-project.org")
+}
+
+# synthdid — synthetic difference-in-differences (not on CRAN), pinned
+remotes::install_github("synth-inference/synthdid@70c1ce3", upgrade = "never")
+
 # CausalImpact 1.4.1 — pinned for reproducibility
 # Note: originally specified as 1.2.4 but that version was archived from CRAN.
 # 1.4.1 is the version installed and used for all results in this study.
@@ -46,4 +55,6 @@ cat("CausalImpact version:", as.character(packageVersion("CausalImpact")), "\n")
 cat("augsynth version:", as.character(packageVersion("augsynth")), "\n")
 cat("bsts version:", as.character(packageVersion("bsts")), "\n")
 cat("BoomSpikeSlab version:", as.character(packageVersion("BoomSpikeSlab")), "\n")
+cat("forecast version:", as.character(packageVersion("forecast")), "\n")
+cat("synthdid version:", as.character(packageVersion("synthdid")), "\n")
 cat("zoo version:", as.character(packageVersion("zoo")), "\n")

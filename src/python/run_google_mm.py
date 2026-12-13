@@ -103,14 +103,21 @@ def run_google_mm(
 
         # Counterfactual = observed - causal effect (cumulative)
         counterfactual_total = observed_treatment_total - estimate_cum
-        avg_cf = counterfactual_total / n_post
 
-        # Average ATT per period
-        att_level = estimate_cum / n_post
+        # TBR sums the response over all treated geos, so its estimate is a
+        # group total. Divide by the number of treated geos to get the
+        # per-geo, per-period ATT that the true ATT and other tools use
+        # (a no-op when there is a single treated geo).
+        n_treated = mm_df.loc[mm_df["group"] == 2, "geo"].nunique()
+        denom = n_post * n_treated
+        avg_cf = counterfactual_total / denom
+
+        # Average ATT per geo per period
+        att_level = estimate_cum / denom
 
         # Level CIs
-        ci_lower_level = ci_lower_cum / n_post
-        ci_upper_level = ci_upper_cum / n_post
+        ci_lower_level = ci_lower_cum / denom
+        ci_upper_level = ci_upper_cum / denom
 
         # ATT% and CI%
         att_pct = att_level / avg_cf if avg_cf != 0 else np.nan

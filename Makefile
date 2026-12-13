@@ -4,6 +4,8 @@ VENV    := .venv
 PYTHON  := $(VENV)/bin/python
 RSCRIPT := Rscript
 N_ITERATIONS ?= 1000
+# Optional subset of scenarios for `make panels`, e.g. SCENARIOS=A5
+SCENARIOS ?=
 
 # ── Full pipeline (sequential — no inter-target deps) ──────
 # Each stage is independent so `make run` never accidentally
@@ -24,7 +26,7 @@ env:
 
 # ── Stage 1: Generate synthetic panels ──────────────────────
 panels:
-	$(RSCRIPT) src/R/generate_panels.R --n_iterations $(N_ITERATIONS)
+	$(RSCRIPT) src/R/generate_panels.R --n_iterations $(N_ITERATIONS) $(if $(SCENARIOS),--scenarios $(SCENARIOS))
 
 # ── Stage 2: Run all tools on all panels ────────────────────
 run:

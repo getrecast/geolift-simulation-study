@@ -2,7 +2,8 @@
 """
 Generate result tables — one per scenario.
 
-Each table has 4 tool columns: CausalPy (y_hat), Google MM, Meta GeoLift, CausalImpact.
+Each table has one row per tool in TOOL_ORDER (CausalPy, Google MM, the GeoLift
+variants, synthdid, CausalImpact). Tools missing from metrics.csv show "—".
 Rows: Avg ATT, Bias, Coverage, FNR, FPR, Avg CI Width.
 """
 
@@ -11,12 +12,26 @@ from pathlib import Path
 import pandas as pd
 
 
-TOOL_ORDER = ["causalpy_y_hat", "google_mm", "geolift", "causalimpact"]
+TOOL_ORDER = [
+    "causalpy_y_hat", "google_mm", "geolift", "geolift_boot", "geolift_jackknife", "geolift_iid",
+    "synthdid",
+    "causalimpact",
+]
 TOOL_LABELS = {
     "causalpy_y_hat": "CausalPy (y_hat)",
     "google_mm": "Google MM",
     "geolift": "Meta GeoLift",
+    "geolift_boot": "Meta GeoLift (boot)",
+    "geolift_jackknife": "Meta GeoLift (jackknife+)",
+    "geolift_iid": "Meta GeoLift (iid conformal)",
+    "synthdid": "synthdid (placebo)",
     "causalimpact": "CausalImpact",
+}
+
+# Tools that cannot run in a scenario, shown as "n/a" instead of "—".
+NOT_APPLICABLE = {
+    # Placebo SEs need more control than treated geos; A5 has 20 vs 20.
+    ("A5", "synthdid"): "n/a (needs more controls than treated)",
 }
 
 SCENARIO_NAMES = {
@@ -24,6 +39,7 @@ SCENARIO_NAMES = {
     "A2": "Scenario A2: Outlier (5x)",
     "A3": "Scenario A3: Small Donor Pool",
     "A4": "Scenario A4: Short Pre-Treatment",
+    "A5": "Scenario A5: 20 Treated vs 20 Control",
 }
 
 
@@ -50,14 +66,16 @@ def build_scenario_table(
         null_row = null[null["tool_label"] == tool]
 
         if len(eff_row) == 0:
+            na_note = NOT_APPLICABLE.get((scenario, tool))
+            blank = "n/a" if na_note else "—"
             rows.append({
                 "Tool": TOOL_LABELS.get(tool, tool),
-                "Avg ATT (%)": "—",
-                "Bias (pct pts)": "—",
-                "Coverage": "—",
-                "FNR": "—",
-                "FPR": "—",
-                "Avg CI Width (daily level)": "—",
+                "Avg ATT (%)": na_note or blank,
+                "Bias (pct pts)": blank,
+                "Coverage": blank,
+                "FNR": blank,
+                "FPR": blank,
+                "Avg CI Width (daily level)": blank,
             })
             continue
 
@@ -97,7 +115,8 @@ def generate_all_tables(base_dir: str = "."):
 
     out_dir = Path(base_dir) / "results" / "aggregated"
 
-    for scenario in ["A1", "A2", "A3", "A4"]:
+    present = set(metrics["scenario"].unique())
+    for scenario in [s for s in SCENARIO_NAMES if s in present]:
         table = build_scenario_table(metrics, scenario)
         print(f"\n{SCENARIO_NAMES[scenario]}")
         print("=" * 80)

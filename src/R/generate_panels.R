@@ -32,7 +32,7 @@ library(jsonlite)
 # Adjust these to control every aspect of the generated data.
 
 # Geo structure
-n_treated <- 1 # Number of treated geos (always 1 in this study)
+n_treated <- 1 # Number of treated geos (default; A5 overrides to 20)
 n_control <- 20 # Number of control/donor geos
 
 # Treatment effect
@@ -113,6 +113,12 @@ parse_cli <- function(flag, default) {
 }
 n_iterations <- as.integer(parse_cli("--n_iterations", n_iterations))
 output_base  <- parse_cli("--output_base", "panels")
+# Optional comma-separated subset, e.g. --scenarios A5 (default: all).
+# Seeds depend on each scenario's position in the full list, so a subset
+# produces exactly the same panels as a full run.
+only_scenarios <- parse_cli("--scenarios", "")
+# Optional lift for the "effect" panels, e.g. --effect 0.05 (default 0.075).
+effect_sizes[2] <- as.numeric(parse_cli("--effect", effect_sizes[2]))
 
 # ── Helper Functions ────────────────────────────────────────────────
 
@@ -153,7 +159,7 @@ select_treated <- function(baselines, n_treated) {
   #
   # Args:
   #   baselines: named numeric vector from draw_baselines()
-  #   n_treated: number of treated geos (always 1 in this study)
+  #   n_treated: number of treated geos (1 by default, 20 in A5)
   #
   # Returns:
   #   list with:
@@ -312,12 +318,15 @@ save_panel <- function(df, scenario_id, effect_label, iteration,
 # | A2       | Outlier — treated geo inflated 5x above its baseline |
 # | A3       | Small pool — only 10 geos instead of 21              |
 # | A4       | Short pre-treatment — 30 days of history, not 90     |
+# | A5       | 20 vs 20 — A1 with 20 treated + 20 control geos      |
 
 scenarios <- list(
   A1 = list(),
   A2 = list(outlier = TRUE),
   A3 = list(n_control = 9),
-  A4 = list(total_days = 45, pre_days = 30)
+  A4 = list(total_days = 45, pre_days = 30),
+  # A5 is appended last so A1–A4 keep their scenario index (and hence seeds).
+  A5 = list(n_treated = 20, n_control = 20)
 )
 
 # ── Main Loop ───────────────────────────────────────────────────────
@@ -327,7 +336,13 @@ cat("═════════════════════════
 
 total_panels <- 0
 
-for (sc_id in names(scenarios)) {
+run_ids <- names(scenarios)
+if (nzchar(only_scenarios)) {
+  run_ids <- trimws(strsplit(only_scenarios, ",")[[1]])
+  stopifnot(all(run_ids %in% names(scenarios)))
+}
+
+for (sc_id in run_ids) {
   sc <- scenarios[[sc_id]]
 
   # Resolve scenario-specific overrides
@@ -335,12 +350,13 @@ for (sc_id in names(scenarios)) {
   sc_total_days <- if (!is.null(sc$total_days)) sc$total_days else total_days
   sc_pre_days <- if (!is.null(sc$pre_days)) sc$pre_days else pre_days
   sc_is_outlier <- isTRUE(sc$outlier)
+  sc_n_treated <- if (!is.null(sc$n_treated)) sc$n_treated else n_treated
 
-  n_geos <- n_treated + sc_n_control
+  n_geos <- sc_n_treated + sc_n_control
 
   cat(sprintf(
-    "── Scenario %s: %d geos, %d days (%d pre + %d post) ──\n",
-    sc_id, n_geos, sc_total_days, sc_pre_days,
+    "── Scenario %s: %d geos (%d treated), %d days (%d pre + %d post) ──\n",
+    sc_id, n_geos, sc_n_treated, sc_total_days, sc_pre_days,
     sc_total_days - sc_pre_days
   ))
 
@@ -348,7 +364,7 @@ for (sc_id in names(scenarios)) {
   metadata <- list(
     scenario = sc_id,
     n_geos = n_geos,
-    n_treated = n_treated,
+    n_treated = sc_n_treated,
     total_days = sc_total_days,
     pre_days = sc_pre_days,
     treatment_start = sc_pre_days + 1,
@@ -380,7 +396,7 @@ for (sc_id in names(scenarios)) {
       )
 
       # Step 2: Select treated geo (always the median-sized — same city across scenarios)
-      sel <- select_treated(baselines, n_treated)
+      sel <- select_treated(baselines, sc_n_treated)
 
       # Step 3: Apply outlier inflation to the TREATED geo (A2 only).
       # Save baselines before any outlier inflation — used for noise scaling
@@ -421,9 +437,14 @@ for (sc_id in names(scenarios)) {
 cat(sprintf("Done. Total panels generated: %d\n", total_panels))
 
 # ── Diagnostic Plot ─────────────────────────────────────────────────
-# 2x2 panel showing one iteration per scenario (null condition),
+# Grid (2 rows) showing one iteration per scenario (null condition),
 # replicating the style of figures/scenario_timeseries.png.
 # Gives Michael a quick visual sanity check on the generated data.
+
+if (nzchar(only_scenarios)) {
+  cat("\nSubset run: skipping diagnostic plot (needs panels for every scenario).\n")
+  quit(save = "no", status = 0)
+}
 
 cat("\nGenerating diagnostic plot...\n")
 
@@ -431,7 +452,8 @@ scenario_labels <- c(
   A1 = "A1: Textbook",
   A2 = "A2: Outlier (5x)",
   A3 = "A3: Small Pool",
-  A4 = "A4: Short Pre-Treatment"
+  A4 = "A4: Short Pre-Treatment",
+  A5 = "A5: 20 Treated vs 20 Control"
 )
 
 # Colors matching the existing figure
@@ -457,11 +479,11 @@ dgp_caption_2 <- paste0(
 )
 
 png(file.path(fig_dir, "scenario_timeseries.png"),
-  width = 16, height = 11, units = "in", res = 150
+  width = 8 * ceiling(length(scenarios) / 2), height = 11, units = "in", res = 150
 )
 
 # Extra bottom outer margin to fit the shared-parameter caption
-par(mfrow = c(2, 2), oma = c(6, 0, 3, 0), mar = c(4.5, 4.5, 3, 1.5))
+par(mfrow = c(2, ceiling(length(scenarios) / 2)), oma = c(6, 0, 3, 0), mar = c(4.5, 4.5, 3, 1.5))
 
 for (sc_id in names(scenarios)) {
   sc <- scenarios[[sc_id]]
@@ -471,21 +493,22 @@ for (sc_id in names(scenarios)) {
   sc_total_days <- if (!is.null(sc$total_days)) sc$total_days else total_days
   sc_pre_days <- if (!is.null(sc$pre_days)) sc$pre_days else pre_days
   sc_is_outlier <- isTRUE(sc$outlier)
-  n_geos <- n_treated + sc_n_control
+  sc_n_treated <- if (!is.null(sc$n_treated)) sc$n_treated else n_treated
+  n_geos <- sc_n_treated + sc_n_control
 
   # Re-derive treated geo for iteration 1 using the same seed logic
   panel_seed <- master_seed * 1000 + match(sc_id, names(scenarios)) * 10000 + 1
   baselines <- draw_baselines(n_geos, baseline_mean, baseline_spread,
     seed = panel_seed
   )
-  sel <- select_treated(baselines, n_treated)
-  treated_name <- sel$treated_names[1]
+  sel <- select_treated(baselines, sc_n_treated)
+  treated_names <- sel$treated_names
 
   # Read null condition, iteration 1
   df <- read_parquet(file.path(output_base, sc_id, "null", "panel_0001.parquet"))
 
   all_geos <- unique(df$geo)
-  control_geos <- setdiff(all_geos, treated_name)
+  control_geos <- setdiff(all_geos, treated_names)
   treatment_start <- sc_pre_days + 0.5 # offset for visual clarity
 
   # Set up y range across all geos
@@ -512,8 +535,8 @@ for (sc_id in names(scenarios)) {
   ctrl_avg <- ctrl_avg[order(ctrl_avg$date), ]
   lines(ctrl_avg$date, ctrl_avg$Y, col = col_control_avg, lwd = 2.5)
 
-  # Treated geo (thick coral)
-  td <- df[df$geo == treated_name, ]
+  # Treated geo (thick coral); with several treated geos, plot their average
+  td <- aggregate(Y ~ date, data = df[df$geo %in% treated_names, ], FUN = mean)
   td <- td[order(td$date), ]
   lines(td$date, td$Y, col = col_treated, lwd = 2.5)
 
@@ -521,7 +544,11 @@ for (sc_id in names(scenarios)) {
   abline(v = treatment_start, col = col_treatment, lty = 2, lwd = 1.5)
 
   # Legend with clear labels
-  treated_label <- paste0(treated_name, " (treated)")
+  treated_label <- if (length(treated_names) == 1) {
+    paste0(treated_names, " (treated)")
+  } else {
+    sprintf("Treated avg (%d geos)", length(treated_names))
+  }
   legend("topleft",
     legend = c("Control avg", treated_label, "Treatment start"),
     col = c(col_control_avg, col_treated, col_treatment),
@@ -533,7 +560,8 @@ for (sc_id in names(scenarios)) {
   # Per-subplot annotation: scenario-specific parameter values
   # Placed at top-right, away from the legend, showing only what varies
   outlier_note <- if (sc_is_outlier) paste0("\ntreated geo \u00d7", outlier_multiplier) else ""
-  param_note <- sprintf("geos = %d | pre = %d days%s", n_geos, sc_pre_days, outlier_note)
+  param_note <- sprintf("geos = %d (%d treated) | pre = %d days%s",
+    n_geos, sc_n_treated, sc_pre_days, outlier_note)
   legend("topright",
     legend = param_note,
     bty = "n", cex = 1.00, text.col = "gray30", text.font = 3

@@ -29,12 +29,13 @@ TOOL_LABELS = {
     "geolift": "Meta GeoLift",
     "causalimpact": "CausalImpact",
 }
-SCENARIO_ORDER = ["A4", "A3", "A2", "A1"]
+SCENARIO_ORDER = ["A5", "A4", "A3", "A2", "A1"]
 SCENARIO_LABELS = {
     "A1": "A1: Textbook",
     "A2": "A2: Outlier (5x)",
     "A3": "A3: Small Donor Pool",
     "A4": "A4: Short Pre-Treatment",
+    "A5": "A5: 20 Treated vs 20 Control",
 }
 
 
@@ -66,6 +67,9 @@ def _make_forest_figure(
     col_titles = ["7.5% Effect", "Null (0%)"]
     true_values = {"effect": 7.5, "null": 0.0}
 
+    # Only plot scenarios that have results (e.g. A5 before it has been run)
+    scenario_order = [s for s in SCENARIO_ORDER if s in set(raw["scenario"])]
+
     n_tools = len(tool_order)
     group_size = n_tools
     group_gap = 1.5
@@ -83,7 +87,7 @@ def _make_forest_figure(
         ci_lows = []
         ci_highs = []
 
-        for i, scenario in enumerate(SCENARIO_ORDER):
+        for i, scenario in enumerate(scenario_order):
             base_y = i * (group_size + group_gap)
             for j, tool in enumerate(tool_order):
                 y = base_y + j
@@ -139,7 +143,7 @@ def _make_forest_figure(
         )
 
         # Scenario separators and labels
-        for i, scenario in enumerate(SCENARIO_ORDER):
+        for i, scenario in enumerate(scenario_order):
             base_y = i * (group_size + group_gap)
 
             if i > 0:
@@ -152,7 +156,7 @@ def _make_forest_figure(
 
         # Scenario bracket labels on the left
         if col == 0:
-            for i, scenario in enumerate(SCENARIO_ORDER):
+            for i, scenario in enumerate(scenario_order):
                 base_y = i * (group_size + group_gap)
                 mid_y = base_y + (group_size - 1) / 2
                 ax.annotate(
