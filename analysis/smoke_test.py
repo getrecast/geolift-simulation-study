@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Smoke test: validates that all 4 tools produced results and all downstream
+Smoke test: validates that every tool produced results in every scenario and all downstream
 artifacts (metrics, tables, figures) were generated correctly.
 
 Usage: python analysis/smoke_test.py [--base-dir .]
@@ -25,6 +25,10 @@ EXPECTED_TOOL_LABELS = {
     "causalimpact",
 }
 EXPECTED_SCENARIOS = ["A1", "A2", "A3", "A4", "A5"]
+# (scenario, tool) pairs where the tool cannot run and all-null results are
+# expected: synthdid's placebo SE needs more control than treated geos (A5 is
+# 20 vs 20). Keep in sync with NOT_APPLICABLE in generate_tables.py.
+EXPECTED_NOT_APPLICABLE = {("A5", "synthdid")}
 EXPECTED_FIGURES = ["att_forest_plot.png", "att_forest_plot_no_causalpy.png", "ci_gallery.png"]
 
 
@@ -67,36 +71,48 @@ def run_smoke_test(base_dir: str = ".") -> bool:
         print("\nStopping early: no results to validate.")
         return False
 
-    # 2. All 4 tool labels present
+    # 2. All tool labels present
     found_labels = {derive_tool_label(r) for r in records}
     missing = EXPECTED_TOOL_LABELS - found_labels
     all_passed &= check(
-        "All 4 tool labels present",
+        f"All {len(EXPECTED_TOOL_LABELS)} tool labels present",
         len(missing) == 0,
         f"missing: {sorted(missing)}" if missing else f"found: {sorted(found_labels)}",
     )
 
-    # 3. No tool returned 100% null att_pct
+    # 3. Every tool has results in every scenario: no (tool, scenario) cell is
+    # missing or entirely null, except the expected not-applicable cells,
+    # which must be entirely null.
     for label in sorted(EXPECTED_TOOL_LABELS):
-        tool_records = [r for r in records if derive_tool_label(r) == label]
-        if not tool_records:
-            continue
-        all_null = all(r.get("att_pct") is None for r in tool_records)
-        all_passed &= check(
-            f"{label} has non-null att_pct",
-            not all_null,
-            f"{len(tool_records)} records, all null" if all_null
-            else f"{len(tool_records)} records OK",
-        )
+        for sc in EXPECTED_SCENARIOS:
+            cell = [r for r in records
+                    if derive_tool_label(r) == label and r.get("scenario") == sc]
+            n_null = sum(r.get("att_pct") is None for r in cell)
+            if (sc, label) in EXPECTED_NOT_APPLICABLE:
+                all_passed &= check(
+                    f"{label} {sc} not applicable (all null)",
+                    n_null == len(cell),
+                    f"{len(cell)} records, {len(cell) - n_null} unexpectedly non-null"
+                    if n_null != len(cell) else f"{len(cell)} records, all null",
+                )
+                continue
+            ok = len(cell) > 0 and n_null < len(cell)
+            if not cell:
+                detail = "no records"
+            elif n_null == len(cell):
+                detail = f"{len(cell)} records, all null"
+            else:
+                detail = f"{len(cell)} records, {n_null} null"
+            all_passed &= check(f"{label} {sc} has non-null att_pct", ok, detail)
 
-    # 4. metrics.csv exists with all 4 tool labels
+    # 4. metrics.csv exists with all tool labels
     metrics_path = base / "results" / "aggregated" / "metrics.csv"
     if metrics_path.exists():
         metrics = pd.read_csv(metrics_path)
         metrics_labels = set(metrics["tool_label"].unique())
         metrics_missing = EXPECTED_TOOL_LABELS - metrics_labels
         all_passed &= check(
-            "metrics.csv has all 4 tool labels",
+            "metrics.csv has all tool labels",
             len(metrics_missing) == 0,
             f"missing: {sorted(metrics_missing)}" if metrics_missing
             else "all present",

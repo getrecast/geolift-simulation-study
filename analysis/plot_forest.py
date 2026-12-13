@@ -137,8 +137,11 @@ def _make_forest_figure(
             x=true_val, color="black", linestyle="--",
             linewidth=1.2, alpha=0.6, zorder=1,
         )
+        # Label just above the plot area (x in data units, y in axes units),
+        # with the column title padded above it so the two don't overlap.
         ax.text(
-            true_val, y_positions[-1] + 1.8, f"True: {true_val:.1f}%",
+            true_val, 1.005, f"True: {true_val:.1f}%",
+            transform=ax.get_xaxis_transform(),
             ha="center", va="bottom", fontsize=9, color="black", alpha=0.7,
         )
 
@@ -170,7 +173,7 @@ def _make_forest_figure(
                 )
 
         ax.set_xlabel("ATT (%)", fontsize=11)
-        ax.set_title(col_titles[col], fontsize=13, fontweight="bold")
+        ax.set_title(col_titles[col], fontsize=13, fontweight="bold", pad=18)
         ax.tick_params(axis="y", length=0)
         ax.grid(axis="x", alpha=0.2)
         ax.invert_yaxis()
