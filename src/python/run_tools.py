@@ -51,7 +51,7 @@ from src.python.data_converters import (
 # (e.g. --tools geolift_iid) works without the PyMC / matched_markets stack.
 
 # GeoLift variants: same model as `geolift`, different CI method. Each has its
-# own section in config/tools.yaml (ci_method, alpha, conformal_type). All run on the stock GeoLift release.
+# own section in config/tools.yaml (ci_method, alpha, conformal_type). All run on causewise (GeoLift continued).
 GEOLIFT_VARIANTS = ["geolift_jackknife", "geolift_iid"]
 
 # Other R synthetic-control tools, each with a wrapper script and a section in
@@ -142,7 +142,7 @@ def run_geolift_subprocess(
     """Run GeoLift as an R subprocess via src/R/run_geolift.R.
 
     method="conformal" (default) is the original study setting; "jackknife+"
-    is the other CI variant (stock GeoLift).
+    is the other CI variant (causewise).
     """
     with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as tmp_in:
         geolift_df.to_csv(tmp_in.name, index=False)

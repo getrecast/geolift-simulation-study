@@ -20,9 +20,9 @@ TOOL_ORDER = [
 TOOL_LABELS = {
     "causalpy_y_hat": "CausalPy (y_hat)",
     "google_mm": "Google MM",
-    "geolift": "Meta GeoLift (block conformal)",
-    "geolift_jackknife": "Meta GeoLift (jackknife+)",
-    "geolift_iid": "Meta GeoLift (iid conformal)",
+    "geolift": "GeoLift/causewise (block conformal)",
+    "geolift_jackknife": "GeoLift/causewise (jackknife+)",
+    "geolift_iid": "GeoLift/causewise (iid conformal)",
     "synthdid": "synthdid (placebo)",
     "causalimpact": "CausalImpact",
 }

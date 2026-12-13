@@ -6,11 +6,9 @@ if (!requireNamespace("remotes", quietly = TRUE)) {
   install.packages("remotes", repos = "https://cloud.r-project.org")
 }
 
-# augsynth — pinned to commit used in simulation (must come before GeoLift)
-remotes::install_github("ebenmichael/augsynth@65c5a6f", upgrade = "never")
-
-# GeoLift — pinned to commit used in simulation (depends on augsynth)
-remotes::install_github("facebookincubator/GeoLift@4d2afd4", upgrade = "never")
+# causewise — GeoLift continued under a new name (same GeoLift() API), with
+# augsynth's ASCM code built in, so augsynth is no longer installed separately
+remotes::install_github("causewise/causewise@e8155fd", upgrade = "never")
 
 # synthdid — synthetic difference-in-differences (not on CRAN), pinned
 remotes::install_github("synth-inference/synthdid@70c1ce3", upgrade = "never")
@@ -44,9 +42,8 @@ for (pkg in c("dplyr", "ggplot2", "ggtext", "patchwork", "labeling")) {
 }
 
 cat("All R packages installed successfully.\n")
-cat("GeoLift version:", as.character(packageVersion("GeoLift")), "\n")
+cat("causewise version:", as.character(packageVersion("causewise")), "\n")
 cat("CausalImpact version:", as.character(packageVersion("CausalImpact")), "\n")
-cat("augsynth version:", as.character(packageVersion("augsynth")), "\n")
 cat("bsts version:", as.character(packageVersion("bsts")), "\n")
 cat("BoomSpikeSlab version:", as.character(packageVersion("BoomSpikeSlab")), "\n")
 cat("synthdid version:", as.character(packageVersion("synthdid")), "\n")

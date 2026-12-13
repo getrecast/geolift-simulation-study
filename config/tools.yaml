@@ -36,10 +36,13 @@ google_mm:
   use_cooldown: false
 
 geolift:
-  version: "2.7.5"
-  commit: "4d2afd4"      # facebookincubator/GeoLift (GitHub)
-  dependencies:
-    augsynth: "65c5a6f"   # ebenmichael/augsynth (GitHub)
+  # causewise is GeoLift continued under a new name by its original author:
+  # same GeoLift() function and arguments, with augsynth's ASCM code built in.
+  # (Earlier study results used GeoLift 2.7.5 @ 4d2afd4 + augsynth @ 65c5a6f;
+  # causewise matches newer augsynth, which can differ at the 1e-6 level.)
+  package: "causewise"
+  version: "3.0.1"
+  commit: "e8155fd"      # causewise/causewise (GitHub)
   method: "Augmented SC (Ridge + conformal)"
   alpha: 0.05  # -> 95% confidence
   call_via: "subprocess"
@@ -60,10 +63,11 @@ causalimpact:
 geolift_jackknife:
   # Same model as `geolift` (Ridge ASCM, alpha 0.05, stat_test Total, no
   # covariates, other arguments at defaults); CIs from jackknife+ instead of
-  # block conformal. Runs on the system GeoLift 2.7.5 (no r_lib needed).
+  # block conformal. Runs on causewise, like `geolift` (no r_lib needed).
   # Significance = CI excludes 0 (the jackknife+ CI itself is deterministic).
-  version: "2.7.5"
-  commit: "4d2afd4"
+  package: "causewise"
+  version: "3.0.1"
+  commit: "e8155fd"
   method: "Augmented SC (Ridge + jackknife+)"
   ci_method: "jackknife+"
   # conformal_type only affects GeoLift's p-value here (not the CI, not
@@ -80,9 +84,10 @@ geolift_iid:
   # covariates, other arguments at defaults) with conformal CIs, but
   # conformal_type = "iid" (GeoLift's default) instead of "block".
   # iid permutations are random, so each panel is seeded with its iteration.
-  # System GeoLift 2.7.5. Significance = CI excludes 0.
-  version: "2.7.5"
-  commit: "4d2afd4"
+  # causewise, like `geolift`. Significance = CI excludes 0.
+  package: "causewise"
+  version: "3.0.1"
+  commit: "e8155fd"
   method: "Augmented SC (Ridge + iid conformal)"
   ci_method: "conformal"
   conformal_type: "iid"

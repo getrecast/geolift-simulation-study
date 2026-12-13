@@ -35,7 +35,7 @@ TOOL_ORDER = ["causalpy", "google_mm", "geolift", "causalimpact"]
 TOOL_LABELS = {
     "causalpy": "CausalPy",
     "google_mm": "Google MM",
-    "geolift": "Meta GeoLift",
+    "geolift": "GeoLift/causewise",
     "causalimpact": "CausalImpact",
 }
 

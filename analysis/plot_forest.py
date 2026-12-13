@@ -26,7 +26,7 @@ TOOL_COLORS = {
 TOOL_LABELS = {
     "causalpy_y_hat": "CausalPy (y_hat)",
     "google_mm": "Google MM",
-    "geolift": "Meta GeoLift",
+    "geolift": "GeoLift/causewise",
     "causalimpact": "CausalImpact",
 }
 SCENARIO_ORDER = ["A5", "A4", "A3", "A2", "A1"]

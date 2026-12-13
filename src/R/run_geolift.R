@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# GeoLift wrapper — Augmented SC with Ridge + conformal inference
+# GeoLift wrapper (causewise package) — Augmented SC with Ridge + conformal inference
 #
 # CLI interface:
 #   Rscript run_geolift.R --input panel.csv --output result.json \
@@ -7,9 +7,11 @@
 #     --alpha 0.05 [--method conformal|jackknife+] [--lib <R library dir>]
 #     [--seed N] [--conformal_type block|iid]
 #
-# Uses the stock GeoLift release.
+# Uses causewise (github.com/causewise/causewise), the continuation of the
+# GeoLift package by its original author: same functions and arguments, with
+# augsynth's ASCM code built in (no separate augsynth install).
 # --method defaults to "conformal" (block), the original study setting.
-# --method jackknife+ uses augsynth's jackknife+ interval, through GeoLift.
+# --method jackknife+ uses the jackknife+ interval of the ASCM fit.
 # --conformal_type defaults to "block" (study setting). It drives the
 #   conformal CI and, for every method, GeoLift's p-value.
 # --seed sets the RNG seed (matters for iid permutations;
@@ -41,9 +43,9 @@ seed <- parse_arg("--seed")
 
 suppressPackageStartupMessages({
   if (!is.null(lib_dir)) {
-    library(GeoLift, lib.loc = lib_dir)
+    library(causewise, lib.loc = lib_dir)
   } else {
-    library(GeoLift)
+    library(causewise)
   }
   library(jsonlite)
 })
@@ -163,7 +165,9 @@ result_json <- tryCatch({
     ci_method = ci_method,
     conformal_type = conformal_type,
     ci_fallback_jackknife = ci_fallback,
-    geolift_lib = find.package("GeoLift")
+    package = "causewise",
+    package_version = as.character(packageVersion("causewise")),
+    package_lib = find.package("causewise")
   )
 
   list(

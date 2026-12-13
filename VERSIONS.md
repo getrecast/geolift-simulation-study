@@ -16,7 +16,7 @@ Stack used in the Monte Carlo comparison study.
 |------|---------|--------|
 | CausalPy | 0.8.0 | PyPI |
 | Google matched_markets (TBR) | commit `5e3cd95` | GitHub `google/matched_markets` |
-| GeoLift | commit `4d2afd4` | GitHub `facebookincubator/GeoLift` |
+| causewise (GeoLift) | 3.0.1, commit `e8155fd` | GitHub `causewise/causewise` (earlier results: GeoLift `4d2afd4`) |
 | CausalImpact | 1.4.1 | CRAN |
 
 ## Key Transitive Dependencies
@@ -37,7 +37,7 @@ See `requirements.txt` for the full frozen dependency list (88 packages).
 
 | Package | Role |
 |---------|------|
-| augsynth (commit `65c5a6f`) | Augmented synthetic control for GeoLift |
+| augsynth | Built into causewise (no separate install; earlier results used augsynth `65c5a6f`) |
 | bsts | BSTS engine for CausalImpact |
 | BoomSpikeSlab | Spike-and-slab prior for bsts |
 | zoo | Time series indexing for CausalImpact |

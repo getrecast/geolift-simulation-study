@@ -13,7 +13,7 @@ geolift-study/
 ├── src/
 │   ├── R/
 │   │   ├── generate_panels.R          # Parameterized DGP panel generation
-│   │   ├── run_geolift.R             # GeoLift wrapper (augmented SC + conformal)
+│   │   ├── run_geolift.R             # GeoLift wrapper via causewise (augmented SC + conformal)
 │   │   └── run_causalimpact.R        # CausalImpact wrapper (BSTS)
 │   └── python/
 │       ├── run_tools.py               # Pipeline orchestration (all tools)
@@ -53,7 +53,7 @@ geolift-study/
 | `src/python/run_tools.py` | Pipeline orchestrator — loops over all panels, runs all 4 tools concurrently, writes results to JSONL with crash recovery. |
 | `src/python/run_causalpy.py` | CausalPy wrapper — Bayesian SC with Dirichlet prior, convergence monitoring (rhat/ESS), retry logic. Extracts posterior predictive (y_hat). |
 | `src/python/run_google_mm.py` | Google Matched Markets wrapper — TBR regression via `matched_markets` package. Deterministic (OLS). |
-| `src/R/run_geolift.R` | GeoLift wrapper — Augmented SC (Ridge) with block conformal inference. Called as R subprocess. |
+| `src/R/run_geolift.R` | GeoLift wrapper — Augmented SC (Ridge) with block conformal inference, via the causewise package. Called as R subprocess. |
 | `src/R/run_causalimpact.R` | CausalImpact wrapper — BSTS (local level + spike-and-slab). Called as R subprocess. |
 | `src/python/compute_att.py` | ATT normalization — computes true ATT from DGP counterfactuals, checks coverage on level-scale CIs. |
 | `src/python/data_converters.py` | Format converters — transforms canonical long-format panels to CausalPy (wide), Google MM (TBR), and GeoLift (location/date/Y) formats. |
@@ -142,7 +142,7 @@ Each scenario is run under two effect conditions: *null* (0%, for false positive
 
 | Tool | Method | Implementation |
 |------|--------|----------------|
-| Meta GeoLift | Augmented Synthetic Control (Ridge + conformal inference) | R package via subprocess |
+| Meta GeoLift (causewise) | Augmented Synthetic Control (Ridge + conformal inference) | R package `causewise` via subprocess |
 | CausalPy | Bayesian Synthetic Control (Dirichlet-weighted) | Python, PyMC backend |
 | Google Matched Markets | Time-Based Regression (TBR) | Python package |
 | Google CausalImpact | BSTS (local level + spike-and-slab regression) | R package via subprocess |
@@ -172,6 +172,15 @@ All tools are configured at 95% confidence for fair comparison. The following ch
 
 ## Scenario A5 and method variants
 
+**GeoLift via causewise.** GeoLift is run through
+[causewise](https://github.com/causewise/causewise) 3.0.1 (`e8155fd`), the
+continuation of the GeoLift package by its original author. The `GeoLift()`
+function and its arguments are unchanged, and augsynth's ASCM code is built in,
+so augsynth is no longer installed separately. The original study results used
+GeoLift `4d2afd4` with augsynth `65c5a6f`; causewise matches a newer augsynth,
+which can differ at about the 1e-6 level. Tool ids (`geolift`, `geolift_iid`,
+`geolift_jackknife`) are kept so results stay comparable.
+
 **Scenario A5 (20 vs 20).** A1 with 20 treated and 20 control geos; the treated
 geos are the 20 closest to the median baseline. A5 is appended after A4, so
 A1–A4 keep their seeds and regenerate byte-identically. With several treated
@@ -180,7 +189,7 @@ average of the treated geos, and Google MM's group total is divided by the
 number of treated geos. Generate only A5 with `make panels SCENARIOS=A5`, and
 run it with `python src/python/run_tools.py --scenarios A5`.
 
-**GeoLift variants.** All run on the stock GeoLift release pinned above, with
+**GeoLift variants.** All run on causewise (pinned in `config/tools.yaml`), with
 the same model as `geolift` (Ridge ASCM, `alpha = 0.05`, `stat_test = "Total"`,
 no covariates), so the point estimate is identical and only the interval
 changes. Significance is "CI excludes 0".
